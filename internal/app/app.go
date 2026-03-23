@@ -63,6 +63,8 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return a.runStatus(ctx)
 	case "rule":
 		return a.runRule(ctx, args[1:])
+	case "allow":
+		return a.runAllow(ctx, args[1:])
 	case "schedule":
 		return a.runSchedule(ctx, args[1:])
 	case "enforce":
@@ -149,6 +151,63 @@ func (a *App) runRule(ctx context.Context, args []string) error {
 		return nil
 	default:
 		return fmt.Errorf("unknown rule command %q", args[0])
+	}
+}
+
+func (a *App) runAllow(ctx context.Context, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("usage: focus-cli allow <add|list|clear> ...")
+	}
+
+	switch args[0] {
+	case "add":
+		if len(args) < 2 {
+			return fmt.Errorf("usage: focus-cli allow add <rule>")
+		}
+		r, err := rules.Normalize(args[1])
+		if err != nil {
+			return err
+		}
+		if rules.IsGlobal(r) {
+			return fmt.Errorf("global rule *.* is not valid in allow list")
+		}
+
+		cfg, err := a.store.Load(ctx)
+		if err != nil {
+			return err
+		}
+		cfg.AllowList = append(cfg.AllowList, r)
+		if err := a.store.Save(ctx, cfg); err != nil {
+			return err
+		}
+		fmt.Fprintf(a.out, "added allow rule: type=%s value=%s\n", r.Type, r.Value)
+		return nil
+	case "list":
+		cfg, err := a.store.Load(ctx)
+		if err != nil {
+			return err
+		}
+		if len(cfg.AllowList) == 0 {
+			fmt.Fprintln(a.out, "no allow rules configured")
+			return nil
+		}
+		for i, r := range cfg.AllowList {
+			fmt.Fprintf(a.out, "%d. type=%s value=%s\n", i+1, r.Type, r.Value)
+		}
+		return nil
+	case "clear":
+		cfg, err := a.store.Load(ctx)
+		if err != nil {
+			return err
+		}
+		cfg.AllowList = nil
+		if err := a.store.Save(ctx, cfg); err != nil {
+			return err
+		}
+		fmt.Fprintln(a.out, "all allow rules cleared")
+		return nil
+	default:
+		return fmt.Errorf("unknown allow command %q", args[0])
 	}
 }
 
@@ -281,6 +340,10 @@ func (a *App) runDaemon(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
+		fwStatus, err := a.firewall.Status(ctx)
+		if err != nil {
+			return err
+		}
 
 		if tr.IsActive {
 			if err := a.firewall.Apply(ctx, firewall.Snapshot{
@@ -290,7 +353,7 @@ func (a *App) runDaemon(ctx context.Context, args []string) error {
 			}); err != nil {
 				return err
 			}
-		} else if tr.WasActive && !tr.IsActive {
+		} else if fwStatus.Enabled {
 			if err := a.firewall.Clear(ctx); err != nil {
 				return err
 			}
@@ -311,6 +374,9 @@ focus-cli commands:
   rule add <rule>
   rule list
   rule clear
+  allow add <rule>
+  allow list
+  allow clear
   schedule add <days_csv> <start_HH:MM> <end_HH:MM> [timezone]
   schedule list
   schedule clear
@@ -320,6 +386,7 @@ focus-cli commands:
 examples:
   focus-cli rule add youtube.com
   focus-cli rule add '*.*'
+  focus-cli allow add 1.1.1.1
   focus-cli schedule add mon,tue,wed,thu,fri 09:00 18:00 Europe/Prague
   focus-cli daemon install
   focus-cli daemon reconcile
