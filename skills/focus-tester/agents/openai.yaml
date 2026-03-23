@@ -1,0 +1,4 @@
+interface:
+  display_name: "Focus Tester"
+  short_description: "Build risk-driven tests for Focus CLI"
+  default_prompt: "Use $focus-tester to create a unit/integration/e2e test plan for this Focus CLI feature, including failure-injection scenarios."

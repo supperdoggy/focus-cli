@@ -1,0 +1,4 @@
+interface:
+  display_name: "Focus Reviewer"
+  short_description: "Run severity-first Focus CLI reviews"
+  default_prompt: "Use $focus-reviewer to perform a severity-ordered review of this Focus CLI change, emphasizing regressions and safety risks."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Focus Business Logic Review"
+  short_description: "Validate Focus CLI policy and behavior rules"
+  default_prompt: "Use $focus-business-logic-review to evaluate requirement gaps, policy conflicts, and edge-case risks for this Focus CLI change."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Focus Backend Engineer"
+  short_description: "Design and implement Focus CLI in Go"
+  default_prompt: "Use $focus-backend-engineer to produce a Go implementation plan with package boundaries and command contracts for this Focus CLI task."
